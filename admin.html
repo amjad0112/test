@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMMAND CENTER // CONTROL</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 80px); }
+        .sidebar { width: 350px; background: rgba(0,0,0,0.5); border-right: 1px solid rgba(157,0,255,0.3); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .main-workspace { flex: 1; padding: 20px 30px; overflow-y: auto; }
+        
+        .task-card { background: rgba(255,255,255,0.02); border: 1px solid #292935; padding: 15px; cursor: pointer; transition: 0.3s; position: relative; border-left: 3px solid #555; }
+        .task-card:hover { border-color: var(--blue); background: rgba(0,243,255,0.04); }
+        .task-card.active { border-left-color: var(--blue); background: rgba(0,243,255,0.08); border-color: var(--blue); }
+        .task-card h3 { font-family: 'Orbitron'; color: var(--blue); margin-bottom: 5px; font-size: 1.1rem; }
+        .delete-btn { position: absolute; top: 15px; right: 15px; background: transparent; border: none; color: var(--red); cursor: pointer; display: none; font-size: 1.2rem; font-family:'Orbitron'; }
+        .task-card:hover .delete-btn { display: block; }
+        
+        .stats-grid { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 30px; }
+        .stat-card { flex: 1; min-width: 160px; background: rgba(5,5,10,0.8); border: 1px solid var(--purple); padding: 18px; text-align: center; border-radius: 4px; }
+        .stat-progress { height: 5px; background: #222; margin-top: 12px; overflow: hidden; border-radius: 2px; }
+        .stat-fill { height: 100%; background: var(--green); width: 0%; transition: 0.6s cubic-bezier(0.075, 0.82, 0.165, 1); box-shadow: 0 0 10px var(--green); }
+
+        .checkbox-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; text-align: left; }
+        .checkbox-grid label { background: rgba(255,255,255,0.03); border: 1px solid #333; padding: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .checkbox-grid label:hover { border-color: var(--blue); background: rgba(0,243,255,0.05); }
+        .checkbox-grid input[type="checkbox"] { accent-color: var(--blue); width: 16px; height: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="scanline"></div>
+
+    <div id="admin-auth-overlay" class="overlay" style="display: flex;">
+        <div class="glass-box" style="border-color: var(--red); box-shadow: 0 0 40px rgba(255,0,60,0.15);">
+            <h2 style="color: var(--red);">RESTRICTED TERMINAL</h2>
+            <p style="color: #aaa; margin-bottom: 20px; font-size: 0.9rem;">Authorization required. (Passcode: 2076)</p>
+            <input type="password" id="admin-passcode" class="cyber-input" style="width:100%; text-align:center; font-family:'Orbitron'; letter-spacing:6px; font-size:1.3rem; margin-bottom:20px; border-color:var(--red);" placeholder="****" maxlength="4">
+            <button class="cyber-btn" style="width:100%; background:var(--red);" onclick="validateAdminPasscode()">AUTHENTICATE SECURE LINK</button>
+            <p id="auth-error-text" style="color:var(--red); font-family:'Orbitron'; font-size:0.85rem; margin-top:15px; display:none; font-weight:bold;">ACCESS DENIED // INVALID CODE</p>
+        </div>
+    </div>
+
+    <div id="admin-main-content" style="display: none; flex-direction: column; min-height: 100vh;">
+        <div class="header">
+            <h1>[ LEADER DASHBOARD ]</h1>
+            <div>
+                <button class="cyber-btn" onclick="document.getElementById('task-modal').style.display='flex'">+ CREATE MISSION</button>
+                <a href="index.html" class="cyber-btn" style="text-decoration:none; margin-left:10px; background:transparent; border:1px solid var(--purple); color:var(--purple);">EXIT</a>
+            </div>
+        </div>
+
+        <div id="task-modal" class="overlay">
+            <div class="glass-box" style="width: 450px;">
+                <h2>INITIALIZE PIPELINE</h2>
+                <input type="text" id="t-name" class="cyber-input" style="width:100%; margin-bottom:15px;" placeholder="Mission Title">
+                <input type="text" id="t-api" class="cyber-input" style="width:100%; margin-bottom:15px;" placeholder="Google Web App API URL">
+                
+                <p style="text-align:left; color:var(--blue); font-family:'Orbitron'; font-size:0.9rem; margin-top:10px;">ASSIGN TEAM:</p>
+                <div class="checkbox-grid">
+                    <label><input type="checkbox" class="team-cb" value="Mohammed"> Mohammed</label>
+                    <label><input type="checkbox" class="team-cb" value="Mayar"> Mayar</label>
+                    <label><input type="checkbox" class="team-cb" value="Ahmad"> Ahmad</label>
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:25px;">
+                    <button class="cyber-btn" style="flex:1; background:transparent; border-color:var(--red); color:var(--red);" onclick="document.getElementById('task-modal').style.display='none'">CANCEL</button>
+                    <button class="cyber-btn" style="flex:1;" onclick="saveNewTask()">LAUNCH</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="layout">
+            <div class="sidebar" id="tasks-list"></div>
+            <div class="main-workspace">
+                <div id="loading-msg" class="loading">SYNCING DATA STREAM...</div>
+
+                <div id="report-section" style="display: none;">
+                    <h2 style="font-family:'Orbitron'; color:var(--purple); margin-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:10px;" id="report-title">LIVE ANALYTICS</h2>
+                    <div class="stats-grid" id="stats-container"></div>
+                </div>
+
+                <div class="table-container" id="table-container">
+                    <table>
+                        <thead><tr><th>Applicant</th><th>University</th><th>Status</th><th>Assigned Agent</th></tr></thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+</html>
